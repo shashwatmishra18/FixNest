@@ -97,6 +97,7 @@ export async function insertDemo(prisma: Prisma.TransactionClient, hashedPasswor
 }
 
 async function main() {
+    if (!process.env.DATABASE_URL) require('@next/env').loadEnvConfig(process.cwd(), true)
     const datasourceUrl = demoUrl(process.env.DATABASE_URL)
     const db = new PrismaClient({ datasourceUrl })
     try {

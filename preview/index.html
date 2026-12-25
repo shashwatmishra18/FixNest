@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f5ee"><meta name="description" content="Walk a fictional repair through FixNest as a tenant, manager and technician. No account or real address required."><title>FixNest · Interactive walkthrough</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#1d332f;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}a{color:inherit;text-underline-offset:4px}a:hover{color:#157054}button,select{font:inherit;color:inherit;cursor:pointer;border:0}button,select,a{touch-action:manipulation}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #ab5e21;outline-offset:3px}h1,h2,p{margin:0}p{color:#526861}
+header,main,footer{width:min(1110px,92%);margin:auto}.row,header,footer,nav,.logo,.roles,.tabs,.stamp,.top,.item,.choice{display:flex;align-items:center;gap:12px}header,.row,footer,.top{justify-content:space-between}header{height:78px;border-bottom:1px solid #d9ded6}.logo{font-size:25px;font-weight:780;letter-spacing:-1.3px;gap:9px}.logo svg{width:34px}.stamp,.caps,.meta{font:600 11px/1.45 ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase}.stamp{background:#e2ebdf;border-radius:20px;color:#326144;padding:6px 10px;letter-spacing:.06em}.stamp:before{content:'';width:7px;height:7px;background:#39835a;border-radius:50%}nav{font-size:14px;gap:22px}nav a{text-decoration:none;font-weight:600}nav a:last-child{padding:8px 14px;border-radius:30px;border:1px solid #bac8bb}
+.intro{padding:35px 0 24px}.intro .caps{color:#5c7668}.intro h1{font:normal clamp(34px,5.3vw,61px)/1.08 Georgia,serif;letter-spacing:-.05em;margin:10px 0 12px}.intro em{color:#2e7256}.intro p{font-size:16px}
+.roles{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:17px}.roles button{display:flex;gap:11px;align-items:center;text-align:left;border:1px solid #cad4ca;border-radius:14px;background:transparent;padding:12px 16px;line-height:1.28;font-size:16px;font-weight:640}.roles button small{color:#5b7068;display:block;font-size:13px;font-weight:450;margin-top:3px}.roles button:hover{border-color:#38765b}.roles button[aria-pressed=true]{color:white;background:#173e34;border-color:#173e34;box-shadow:0 4px 8px #1e463116}.roles button[aria-pressed=true] small{color:#d1e3db}.avatar{display:grid;place-items:center;border-radius:50%;width:38px;height:38px;background:#e3e0f6;color:#453e6d;font-size:13px;font-weight:720}.roles button:nth-child(2) .avatar{background:#ffe3b7;color:#8a4d07}.roles button:nth-child(3) .avatar{background:#d1ebd9;color:#1e6141}
+.layout{display:grid;grid-template-columns:1.6fr 1fr;gap:18px}.panel,.timeline{background:white;border:1px solid #dce0d7;border-radius:19px;padding:clamp(18px,2.5vw,30px);box-shadow:0 3px 6px #09201704}.meta{color:#63746a;letter-spacing:.05em}.pill{border-radius:25px;padding:5px 12px;color:#79501a;background:#fff0ca;font-size:13px;font-weight:680;white-space:nowrap}.pill[data-state="3"]{background:#e3e3ff;color:#454873}.pill[data-state="4"]{background:#dbf3de;color:#176449}
+h2{font-size:clamp(22px,2.2vw,29px);letter-spacing:-.04em;line-height:1.25;margin:19px 0 7px}#desc{font-size:15px;margin-bottom:20px}.panel{display:flex;flex-direction:column}.fields{display:grid;gap:16px;margin-top:6px}.fields label{font-size:14px;font-weight:600}.fields select{width:100%;border:1px solid #c3d0c5;border-radius:10px;padding:12px;background:white;display:block;font-size:16px;margin-top:6px;max-width:100%}.choice{padding:15px 16px;border-radius:12px;background:#f6f7f3;gap:13px;justify-content:space-between;font-size:14px}.choice span{color:#587064}.choice strong{text-align:right}.help{font-size:14px;color:#536b60;line-height:1.5;margin-top:14px}.actions{margin-top:auto;padding-top:22px}#primary{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;font-size:16px;background:#205b44;border-radius:12px;color:white;font-weight:620;width:100%;gap:10px}#primary:after{content:'→';font-size:21px;line-height:1}#primary:hover{background:#123a2b}#primary:active{transform:translateY(1px)}
+.timeline h2{font-size:19px;margin:0}.timeline .top{margin:0 0 22px}#reset{background:none;font-size:13px;font-weight:600;color:#44685b;padding:5px}.item{position:relative;padding-bottom:22px;align-items:flex-start;gap:14px}.item:last-child{padding-bottom:0}.item i{flex:none;display:grid;place-items:center;width:28px;height:28px;font-size:12px;border-radius:50%;font-weight:680;font-style:normal;background:#f1f3ee;color:#69796f;border:1px solid #dfe6df;z-index:1}.item:not(:last-child):before{content:'';position:absolute;left:13px;top:25px;bottom:-2px;border-left:2px solid #e2e8df}.item.done:not(:last-child):before{border-color:#81ac91}.item.done i{background:#276748;color:white;border-color:#276748}.item.current i{background:#f6d588;border-color:#f6d588;color:#654010}.item b{display:block;font-size:15px;line-height:1.5}.item small{display:block;font-size:13px;color:#62746b;line-height:1.45;margin-top:3px}.timeline{background:#fdfdf9}footer{margin-top:20px;padding:0 0 26px;color:#586b62;flex-wrap:wrap;font-size:13px;gap:8px}
+@media(max-width:770px){.layout{grid-template-columns:1fr}.roles button{padding:10px 12px}.roles .avatar{display:none}.intro{padding-top:24px}.timeline .item{padding-bottom:15px}.timeline .item:last-child{padding-bottom:0}.panel{min-width:0}header{height:66px}nav{gap:13px}.logo{font-size:22px}.intro h1{font-size:43px}.intro p{font-size:15px}}
+@media(max-width:540px){.roles{gap:6px;margin-bottom:12px}.roles button{padding:11px 3px;display:block;text-align:center;font-size:14px}.roles button small{font-size:11px}.stamp{display:none}.intro h1{font-size:36px}.intro{padding:20px 0 17px}.intro p{font-size:14px}.top{gap:6px}.meta{font-size:10px}.pill{font-size:12px;padding:5px 10px}.logo svg{width:27px}.logo{gap:6px}.layout{gap:12px}.panel,.timeline{padding:17px}.panel h2{margin-top:14px}#desc{font-size:14px;margin-bottom:12px}.actions{padding-top:16px}#primary{font-size:15px}nav a:last-child{padding:6px 10px}nav{font-size:13px}.fields{gap:11px}.choice{font-size:13px}.intro h1 em{white-space:nowrap}.intro .caps{font-size:10px}}
+</style></head><body>
+<header><div class="row"><div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#204f3a"/><path d="M8 19L20 8L32 19V31H8Z" fill="#e2f2d9"/><path d="M15 22L19 26L26 18" fill="none" stroke="#22533f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>FixNest</div><span class="stamp">Demo</span></div><nav><a href="https://github.com/shashwatmishra18/FixNest">GitHub ↗</a><a href="https://github.com/shashwatmishra18/FixNest/issues/1">Feedback</a></nav></header>
+<main>
+<div class="intro"><div class="caps">Interactive walkthrough &nbsp; / &nbsp; Demo Court</div><h1>One repair, <em>three roles.</em></h1><p>Report a problem, assign a technician and follow the repair through to completion.</p></div>
+<div class="roles" role="group" aria-label="Choose a role">
+<button data-role="0" aria-pressed="true"><span class="avatar">AS</span><span>Tenant<small>Asha · 4B</small></span></button>
+<button data-role="1" aria-pressed="false"><span class="avatar">NK</span><span>Manager<small>Neel · Court</small></span></button>
+<button data-role="2" aria-pressed="false"><span class="avatar">RK</span><span>Technician<small>Ria · Repairs</small></span></button>
+</div>
+<div class="layout"><section class="panel" aria-label="Ticket details"><div class="top"><span class="meta" id="reference">Demo Court · Unit 4B</span><span class="pill" id="status">Draft</span></div>
+<div aria-live="polite"><h2 id="title">Report a repair</h2><p id="desc">Choose a fictional problem to begin.</p></div>
+<div id="fields" class="fields"><label>Issue<select id="issue"><option>Leaking kitchen tap</option><option>AC blowing warm air</option><option>Broken hallway light</option></select></label><label>Priority<select id="priority"><option>Low</option><option selected>Medium</option><option>High</option><option>Urgent</option></select></label></div>
+<div class="help" id="help"></div>
+<div class="actions"><button id="primary">Create ticket</button></div></section>
+<section class="timeline" aria-label="Activity"><div class="top"><h2>Ticket history</h2><button id="reset">↺ Reset demo</button></div><div id="history"></div></section></div>
+<noscript>JavaScript is needed to simulate a ticket. The GitHub README contains local setup instructions.</noscript></main>
+<footer><span>Fictional repair · Stays in this tab · Refresh to start over</span><a href="https://github.com/shashwatmishra18/FixNest#try-all-three-roles-locally">Run the full application ↗</a></footer>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const roles=['tenant','manager','technician'];
+const labels=['Draft','Open','Assigned','In progress','Done'];
+const actors=[0,1,2,2,0];
+const actions=['Create ticket','Assign Ria to this repair','Start work','Mark repair done','Try another repair'];
+const descriptions=[
+  'Choose a fictional problem for your unit. No account needed.',
+  'The manager can now assign this ticket to a technician.',
+  'Ria has the assignment. Only the assigned technician can start the repair.',
+  'Work has started. The tenant can see the updated status.',
+  'Ria marked the repair done. The tenant can now see the completed ticket.'
+];
+const activity=[
+  ['Report created','Asha reported the issue from unit 4B.','Tenant creates a ticket.'],
+  ['Technician assigned','Neel assigned the repair to Ria.','Manager assigns the repair.'],
+  ['Work started','Ria started work on the ticket.','Technician starts work.'],
+  ['Repair completed','Ria marked the ticket done.','Technician finishes the repair.']
+];
+const buttons=Array.from(document.querySelectorAll('[data-role]'));
+let stage=0, role=0, issue='', priority='';
+const initialForm=el('fields').innerHTML;
+function render(){
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(role===i)));
+  const owner=actors[stage], empty=stage===0, waiting=empty&&role!==0;
+  const canAct=role===owner;
+  const queue=role===2&&stage===1;
+  el('status').textContent=waiting||queue?'Waiting':labels[stage];
+  el('status').dataset.state=stage;
+  el('reference').textContent=waiting||queue?'Demo Court · Repairs':empty?'Demo Court · Unit 4B':'FN-1042 · Unit 4B';
+  el('title').textContent=waiting?'No ticket yet':queue?'No assigned work':empty?'Report a repair':issue;
+  el('desc').textContent=waiting?'Switch to the tenant to create a repair request.':queue?'The manager needs to assign the open ticket before it appears in this work queue.':descriptions[stage];
+  el('fields').style.display=waiting||queue?'none':'grid';
+  if(empty){
+    if(!el('issue'))el('fields').innerHTML=initialForm;
+  }else{
+    el('fields').innerHTML='<div class="choice"><span>Priority</span><strong id="savedPriority"></strong></div><div class="choice"><span>Technician</span><strong>'+(stage<2?'Unassigned':'Ria · Repairs')+'</strong></div>';
+    el('savedPriority').textContent=priority;
+  }
+  el('help').textContent=canAct?(stage===4?'You’ve followed the ticket through all four stages.':stage===1?'You’re managing Demo Court. Select the action below to assign Ria.':''):'You’re viewing this as the '+roles[role]+'. '+(stage===4?'Return to the tenant for the final check.':'Continue as the '+roles[owner]+'.');
+  el('primary').textContent=canAct?actions[stage]:'Switch to '+roles[owner];
+  el('history').innerHTML=activity.map(([name,complete,pending],i)=>{
+    const done=stage>i;
+    return '<div class="item '+(done?'done':stage===i?'current':'')+'"><i aria-hidden="true">'+(done?'✓':i+1)+'</i><div><b>'+(done?name:['Report the issue','Assign the technician','Start the repair','Complete the repair'][i])+'</b><small>'+(done?complete:pending)+'</small></div></div>'
+  }).join('');
+}
+function reset(){stage=0;role=0;priority='';issue='';el('fields').innerHTML=initialForm;render()}
+buttons.forEach((btn,i)=>btn.addEventListener('click',()=>{role=i;render()}));
+el('primary').addEventListener('click',()=>{
+  if(role!==actors[stage])role=actors[stage];
+  else if(stage===4){reset();return}
+  else{
+    if(stage===0){issue=el('issue').value;priority=el('priority').value}
+    stage+=1;
+  }
+  render();
+});
+el('reset').addEventListener('click',reset);
+render();
+</script></body></html>

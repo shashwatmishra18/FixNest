@@ -1,8 +1,19 @@
-# FixNest — Property Maintenance Management Platform
+# FixNest
 
-A property-aware maintenance application for tenants, managers, and technicians. Managers manage their own properties, units, and tenant assignments. Tickets move from OPEN to ASSIGNED to IN_PROGRESS to DONE; role restrictions and private attachments remain enforced.
+[![Verify release](https://github.com/shashwatmishra18/FixNest/actions/workflows/verify.yml/badge.svg)](https://github.com/shashwatmishra18/FixNest/actions/workflows/verify.yml) · [**Try the browser demo ↗**](https://shashwatmishra18.github.io/FixNest/) · [Local setup](#local-setup) · [Feedback](https://github.com/shashwatmishra18/FixNest/issues/1) · [MIT](LICENSE)
 
-[Live FixNest application](https://fixnest.up.railway.app) · [Production verification](RAILWAY-VERIFICATION.md).
+**Follow a repair from the first report to the final update.** FixNest connects tenants, property managers and technicians. Each request keeps its unit, priority, work history and attachments together.
+
+| Role | Try it in the [walkthrough](https://shashwatmishra18.github.io/FixNest/) | Result |
+| --- | --- | --- |
+| Tenant | Report a leaking tap in unit 4B. | Open |
+| Manager | Assign the repair to Ria. | Assigned |
+| Technician | Start work and mark it complete. | In progress → Done |
+| Tenant | Switch back and check the final status. | Done |
+
+The browser walkthrough uses fictional data and resets on refresh. It runs entirely in your tab. For the full Next.js and PostgreSQL application, [try all three roles locally](#try-all-three-roles-locally). The server enforces role and property access and checks permissions before serving attachments.
+
+**Primary maintainer** · [Shashwat Mishra](https://github.com/shashwatmishra18) · [Contribution guide](CONTRIBUTING.md) · [Integration checks](scripts/integration.cjs) · [Historical deployment notes](RAILWAY-VERIFICATION.md)
 
 ## Requirements
 
@@ -63,7 +74,7 @@ Open http://localhost:3000/login or /register. Public registration creates TENAN
 
 Use a **new checkout** and a separate local database for this walkthrough. Public registration creates only a tenant. Never put the demo accounts on a public server.
 
-1. Follow local setup above. Before starting PostgreSQL, set `POSTGRES_DB=fixnest_demo`, `POSTGRES_PORT=55433` and use `postgresql://USER:PASSWORD@127.0.0.1:55433/fixnest_demo?schema=public` for `DATABASE_URL`, substituting your local username and URL-encoded password. Generate a fresh local signing secret. Leave email and Google sign-in disabled.
+1. Follow local setup above. Before starting PostgreSQL, set `POSTGRES_DB=fixnest_demo`, `POSTGRES_PORT=55434` and use `postgresql://USER:PASSWORD@127.0.0.1:55434/fixnest_demo?schema=public` for `DATABASE_URL`, substituting your local username and URL-encoded password. Generate a fresh local signing secret. Leave email and Google sign-in disabled.
 2. Start a separate Compose project with `docker compose -p fixnest-preview up -d --wait db` instead of the standard database command. If this project name is already taken, choose another unused name. Apply migrations and generate Prisma as shown above.
 3. Run `npm run prisma:seed` once. It accepts only an empty, local `fixnest_demo` database. It creates all records in one transaction and refuses to erase or replace existing data. The command `npm run prisma:seed:check` only loads and checks the module.
 4. Start `npm run dev -- --hostname 127.0.0.1` and open [the login page](http://127.0.0.1:3000/login). Sign out between roles. Stop the app with Ctrl+C and stop the demo database with `docker compose -p fixnest-preview stop db`. Use the same project name you picked earlier.
@@ -307,3 +318,7 @@ to `proptech-railway-app`, localhost port 3108 and TLS PostgreSQL port 55433.
 It requires `RUN_LIVE_INTEGRATION=1`, `QA_CONTAINER_NAME=proptech-railway-app`, and
 `INTEGRATION_DATABASE_URL` for local `proptech_db` with strict TLS and the local
 QA certificate. Never use a production tunnel or production data for this test.
+
+## License
+
+Original FixNest code is available under the [MIT license](LICENSE). The included Geist fonts retain the [SIL Open Font License](src/app/fonts/OFL.txt). Dependencies retain their own terms. User uploads are excluded from the project license and from source archives.
