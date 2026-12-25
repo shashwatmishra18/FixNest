@@ -27,7 +27,14 @@ function main() {
   const result = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['audit', '--json'], { encoding: 'utf8', shell: process.platform === 'win32', maxBuffer: 8 * 1024 * 1024 });
   if (result.error || ![0, 1].includes(result.status)) throw new Error('npm audit did not complete successfully.');
   const report = JSON.parse(result.stdout);
-  evaluate(report);
+  try {
+    evaluate(report);
+  } catch (error) {
+    for (const [name, finding] of Object.entries(report.vulnerabilities || {})) {
+      console.error('Review dependency:', name, finding.range, 'update:', JSON.stringify(finding.fixAvailable));
+    }
+    throw error;
+  }
   console.log(report.metadata.vulnerabilities.total ? 'npm audit completed: only GHSA-vfj7-8cjw-p6xm and its transitive findings excepted; installed braces 3.0.3 guard verified. All other advisories remain blocking.' : 'npm audit completed: no vulnerabilities.');
 }
 module.exports = { evaluate };

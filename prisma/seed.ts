@@ -1,23 +1,28 @@
-import { PrismaClient } from '@prisma/client'
+import { PrismaClient, type Prisma } from '@prisma/client'
 import bcrypt from 'bcrypt'
 
-const prisma = new PrismaClient()
+// Keep the public demo credentials out of normal development and hosted databases.
+export function demoUrl(value: string | undefined): string {
+    const error = 'Use a fresh local PostgreSQL database named fixnest_demo. Only localhost or 127.0.0.1 and the public schema are supported.'
+    let url: URL
+    try { url = new URL(value ?? '') } catch { throw new Error(error) }
+    if (!['postgresql:', 'postgres:'].includes(url.protocol)
+        || !['127.0.0.1', 'localhost'].includes(url.hostname)
+        || url.pathname !== '/fixnest_demo' || url.hash
+        || (url.search !== '' && url.search !== '?schema=public')) throw new Error(error)
+    return url.href
+}
 
-async function main() {
-    // Never partially clear a populated property portfolio through this legacy demo tool.
-    if (await prisma.property.count() > 0 || await prisma.unit.count() > 0) {
-        throw new Error('Demo seed refuses a database containing properties or units. Use a separate disposable empty database.');
+export async function insertDemo(prisma: Prisma.TransactionClient, hashedPassword: string) {
+    // Probe for the first row, including tables which can outlive a user or ticket.
+    if (await prisma.user.findFirst() || await prisma.property.findFirst()
+        || await prisma.unit.findFirst() || await prisma.ticket.findFirst()
+        || await prisma.activityLog.findFirst() || await prisma.notification.findFirst()
+        || await prisma.ticketImage.findFirst() || await prisma.credentialToken.findFirst()
+        || await prisma.accountEvent.findFirst() || await prisma.oAuthAttempt.findFirst()) {
+        throw new Error('The demo requires an empty database. Existing records were left intact.')
     }
-    const hashedPassword = await bcrypt.hash('password123', 10)
 
-    console.log('Clearing database...')
-    await prisma.activityLog.deleteMany()
-    await prisma.notification.deleteMany()
-    await prisma.ticketImage.deleteMany()
-    await prisma.ticket.deleteMany()
-    await prisma.user.deleteMany()
-
-    console.log('Seeding demo users...')
     const tenant = await prisma.user.create({
         data: { name: 'Demo Tenant', email: 'tenant@test.com', password: hashedPassword, role: 'TENANT' }
     })
@@ -31,7 +36,6 @@ async function main() {
     const unit = await prisma.unit.create({ data: { identifier: '4B', propertyId: property.id } })
     await prisma.user.update({ where: { id: tenant.id }, data: { unitId: unit.id, occupancyVersion: 1 } })
 
-    console.log('Seeding demo tickets...')
 
     // 1. OPEN Ticket
     await prisma.ticket.create({
@@ -90,17 +94,28 @@ async function main() {
             }
         }
     })
-
-    console.log('Seeding complete!')
 }
 
-if (process.argv.includes('--check')) {
-    console.log('Seed module and configuration loaded successfully; no database operations executed.');
-} else main()
-    .catch((e) => {
-        console.error(e)
-        process.exit(1)
-    })
-    .finally(async () => {
-        await prisma.$disconnect()
-    })
+async function main() {
+    if (!process.env.DATABASE_URL) require('@next/env').loadEnvConfig(process.cwd(), true)
+    const datasourceUrl = demoUrl(process.env.DATABASE_URL)
+    const db = new PrismaClient({ datasourceUrl })
+    try {
+        const password = await bcrypt.hash('password123', 10)
+        await db.$transaction(tx => insertDemo(tx, password), { isolationLevel: 'Serializable' })
+        console.log('Created the local demo. Open /login and use the three accounts in the README.')
+    } finally {
+        await db.$disconnect()
+    }
+}
+
+if (require.main === module) {
+    if (process.argv.includes('--check')) {
+        console.log('Seed module and configuration loaded successfully. No database operations executed.')
+    } else {
+        main().catch((err: unknown) => {
+            console.error(err instanceof Error ? err.message : 'Local demo setup failed.')
+            process.exitCode = 1
+        })
+    }
+}

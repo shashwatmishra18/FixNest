@@ -28,8 +28,8 @@ jobs:
       EMAIL_PROVIDER: ''
       DEV_CREDENTIAL_LINKS: '0'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with: {node-version: '22', cache: npm}
       - name: Ephemeral test signing key
         run: echo "JWT_SECRET=$(openssl rand -hex 48)" >> "$GITHUB_ENV"
@@ -48,6 +48,14 @@ jobs:
       - run: node scripts/standalone-smoke.cjs
       - run: npx prisma migrate deploy
       - run: node scripts/integration.cjs
+      - name: Confirm demo setup preserves existing records on a second run
+        env:
+          DATABASE_URL: postgresql://qa:isolated-ci-only@127.0.0.1:55432/fixnest_demo?schema=public
+        run: |
+          docker exec "${{ job.services.postgres.id }}" createdb -U qa fixnest_demo
+          npx prisma migrate deploy
+          npm run prisma:seed
+          node scripts/verify-demo-seed.cjs
       - run: docker build --target runner -t proptech-ci .
       - name: Verify runtime operator dependencies
         run: docker run --rm proptech-ci node -e "require('./dist-ops/prisma/bootstrap-manager.js'); require.resolve('prisma/build/index.js')"
