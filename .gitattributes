@@ -1,0 +1,2 @@
+# Omit legacy user-generated uploads from source archives.
+/public/uploads export-ignore

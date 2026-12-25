@@ -6,7 +6,7 @@ A property-aware maintenance application for tenants, managers, and technicians.
 
 ## Requirements
 
-- Node.js 22 LTS and npm (Docker also uses Node 22). The patched runtime is Next.js 15.5.24 with React 18; cookies and route parameters use its async APIs.
+- Node.js 22 LTS and npm (Docker also uses Node 22). The pinned runtime is Next.js 15.5.28 with React 18; cookies and route parameters use its async APIs.
 - PostgreSQL 15, either local or through Docker Compose.
 - Docker Desktop with its Linux engine running for container deployment.
 
@@ -59,22 +59,16 @@ npm run dev
 
 Open http://localhost:3000/login or /register. Public registration creates TENANT accounts only; existing MANAGER and TECHNICIAN accounts remain usable.
 
-## Optional demo seed — destructive
+## Try all three roles locally
 
-The seed deletes ALL users, tickets, activity logs, images, and notifications from the selected database before creating demo records. Run it only against a disposable development database you explicitly intend to replace. It never runs automatically during install, build, startup, or Docker deployment.
-It now refuses databases containing properties or units before deleting anything. On an eligible disposable database it creates a demo property/unit and assigns the new demo tenant. Re-running it against that populated portfolio is deliberately refused.
+Use a **new checkout** and a separate local database for this walkthrough. Public registration creates only a tenant. Never put the demo accounts on a public server.
 
-```sh
-npm run prisma:seed
-```
+1. Follow local setup above. Before starting PostgreSQL, set `POSTGRES_DB=fixnest_demo`, `POSTGRES_PORT=55433` and use `postgresql://USER:PASSWORD@127.0.0.1:55433/fixnest_demo?schema=public` for `DATABASE_URL`, substituting your local username and URL-encoded password. Generate a fresh local signing secret. Leave email and Google sign-in disabled.
+2. Start a separate Compose project with `docker compose -p fixnest-preview up -d --wait db` instead of the standard database command. If this project name is already taken, choose another unused name. Apply migrations and generate Prisma as shown above.
+3. Run `npm run prisma:seed` once. It accepts only an empty, local `fixnest_demo` database. It creates all records in one transaction and refuses to erase or replace existing data. The command `npm run prisma:seed:check` only loads and checks the module.
+4. Start `npm run dev -- --hostname 127.0.0.1` and open [the login page](http://127.0.0.1:3000/login). Sign out between roles. Stop the app with Ctrl+C and stop the demo database with `docker compose -p fixnest-preview stop db`. Use the same project name you picked earlier.
 
-Prisma's npx prisma db seed uses the same command. The seed has its own CommonJS tsconfig and uses the already installed ts-node. To check module loading/type compatibility WITHOUT executing database queries:
-
-```sh
-npm run prisma:seed:check
-```
-
-Demo accounts created only when you deliberately run the seed:
+**Local demo accounts**
 
 | Role | Email | Password |
 | --- | --- | --- |
