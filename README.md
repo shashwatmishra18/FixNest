@@ -6,7 +6,7 @@ A property-aware maintenance application for tenants, managers, and technicians.
 
 ## Requirements
 
-- Node.js 22 LTS and npm (Docker also uses Node 22). The pinned runtime is Next.js 15.5.28 with React 18; cookies and route parameters use its async APIs.
+- Node.js 22 LTS and npm (Docker also uses Node 22). The pinned runtime is Next.js 15.5.31 with React 18; cookies and route parameters use its async APIs.
 - PostgreSQL 15, either local or through Docker Compose.
 - Docker Desktop with its Linux engine running for container deployment.
 
