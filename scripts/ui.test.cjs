@@ -209,3 +209,77 @@ test('sidebar anchor selection distinguishes home, requests and overview without
         assert.deepEqual(updates.slice(-2), ['#ticket-list-heading', false]);
     }
 });
+
+test('repair timeline orders recorded changes, labels the current step and gives role-specific guidance', () => {
+    const { TicketProgress } = load('src/components/TicketProgress.tsx');
+    const stamp = n => new Date(Date.UTC(2026, 0, 1, 0, n)).toISOString();
+    const entry = (n, action, role = 'TECHNICIAN') => ({ createdAt: stamp(n), action, user: { role, name: 'Private name' } });
+    const ticket = { status: 'ASSIGNED', createdAt: stamp(0), activityLogs: [
+        entry(3, 'Note added: Status changed from IN_PROGRESS to DONE'),
+        entry(2, 'Ticket assigned to Private name', 'MANAGER'),
+        entry(1, 'Ticket created', 'TENANT')
+    ] };
+    const render = role => TicketProgress({ ticket, role });
+    const times = tree => nodes(tree).filter(node => node.type === 'time').map(node => node.props.dateTime);
+    const current = tree => nodes(tree).filter(node => node.props?.['aria-current'] === 'step').map(text);
+    assert.deepEqual(times(render('TENANT')), [stamp(0), stamp(2)]);
+    assert.equal(current(render('TENANT')).length, 1);
+    assert.match(current(render('TENANT'))[0], /Assigned/);
+    assert.match(text(render('TECHNICIAN')), /Start work when/);
+    assert.match(text(render('MANAGER')), /reassign/);
+    assert.match(text(render('TENANT')), /assigned technician will start/);
+    assert.doesNotMatch(text(render('TENANT')), /Private name|Note added/);
+    assert.equal(nodes(render('TENANT')).filter(node => node.type === 'li' && /Pending/.test(text(node))).length, 2);
+    ticket.status = 'DONE';
+    ticket.activityLogs.unshift(entry(5, 'Status changed from IN_PROGRESS to DONE'), entry(4, 'Status changed from ASSIGNED to IN_PROGRESS'));
+    assert.deepEqual(times(render('MANAGER')), [0, 2, 4, 5].map(stamp));
+    assert.match(current(render('TECHNICIAN'))[0], /Completed/);
+    assert.match(text(render('MANAGER')), /Reopen the ticket/);
+    ticket.status = 'OPEN';
+    ticket.activityLogs.unshift(entry(6, 'REOPENED from DONE to OPEN; technician assignment cleared', 'MANAGER'));
+    assert.match(current(render('TENANT'))[0], /Reopened/);
+    assert.match(text(render('MANAGER')), /Choose a technician/);
+    ticket.status = 'CANCELLED';
+    ticket.activityLogs.unshift(entry(7, 'CANCELLED from OPEN', 'TENANT'));
+    assert.match(current(render('TENANT'))[0], /Cancelled.*Tenant/);
+    assert.doesNotMatch(text(render('TENANT')), /Pending/);
+});
+
+test('reassignment restarts work and missing legacy events never get invented times', () => {
+    const { TicketProgress } = load('src/components/TicketProgress.tsx');
+    const ticket = { status: 'ASSIGNED', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-03-01T00:00:00Z', activityLogs: [] };
+    const render = () => TicketProgress({ ticket, role: 'TECHNICIAN' });
+    assert.match(text(render()), /Time unavailable/);
+    assert.equal(nodes(render()).filter(n => n.type === 'time').length, 1);
+    ticket.activityLogs = [
+        { action: 'REASSIGNED from A to B; work returned to ASSIGNED', createdAt: '2026-02-01T00:00:00Z' },
+        { action: 'Status changed from ASSIGNED to IN_PROGRESS', createdAt: '2026-01-04T00:00:00Z' },
+        { action: 'Ticket assigned to A', createdAt: '2026-01-04T00:00:00Z' },
+    ];
+    assert.match(text(render()), /Reported.*Assigned.*In progress.*Current.*Reassigned.*Pending.*In progress/);
+    assert.doesNotMatch(text(render()), /Time unavailable/);
+});
+
+test('visible ticket refresh requests fresh authorized data and removes its timer on cleanup', async () => {
+    let calls = 0, refresh, tick, cleared = false, removed = false;
+    const effects = [];
+    const react = {
+        useState: () => [{ data: {}, loading: false, error: null }, () => {}],
+        useCallback: fn => fn, useRef: () => ({ current: 0 }), useEffect: fn => effects.push(fn),
+    };
+    const { useResource } = load('src/hooks/use-resource.ts', { react, '@/lib/client-request': {
+        requestData: async url => { assert.equal(url, '/api/tickets/own'); calls++; return {}; }
+    } });
+    const previousWindow = global.window, previousDocument = global.document;
+    try {
+        global.window = { setInterval(fn, ms) { tick = fn; assert.equal(ms, 30000); return 7; }, clearInterval(id) { cleared = id === 7; } };
+        global.document = { visibilityState: 'hidden', addEventListener(_, fn) { refresh = fn; }, removeEventListener(_, fn) { removed = fn === refresh; } };
+        useResource('/api/tickets/own', 30000);
+        const cleanups = effects.map(effect => effect());
+        await tick(); assert.equal(calls, 1);
+        document.visibilityState = 'visible';
+        await refresh(); await tick(); assert.equal(calls, 3);
+        cleanups.forEach(cleanup => cleanup());
+        assert.ok(cleared && removed);
+    } finally { global.window = previousWindow; global.document = previousDocument; }
+});

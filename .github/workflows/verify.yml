@@ -60,3 +60,14 @@ jobs:
       - name: Verify runtime operator dependencies
         run: docker run --rm proptech-ci node -e "require('./dist-ops/prisma/bootstrap-manager.js'); require.resolve('prisma/build/index.js')"
       - run: docker build --target ops -t proptech-ops-ci .
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: {node-version: '22'}
+      - name: Check the standalone browser walkthrough in Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/preview" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/preview/node_modules" node scripts/preview-smoke.cjs
