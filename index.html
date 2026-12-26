@@ -22,6 +22,17 @@ h2{font-size:clamp(22px,2.2vw,29px);letter-spacing:-.04em;line-height:1.25;margi
 footer{margin-top:20px;padding:0 0 26px;color:#586b62;flex-wrap:wrap;font-size:13px;gap:8px}
 @media(max-width:770px){.layout{grid-template-columns:1fr}.roles button{padding:10px 12px}.roles .avatar{display:none}.intro{padding-top:24px}.timeline .item{padding-bottom:15px}.timeline .item:last-child{padding-bottom:0}.panel{min-width:0}header{height:66px}nav{gap:13px}.logo{font-size:22px}.intro h1{font-size:43px}.intro p{font-size:15px}}
 @media(max-width:540px){.roles{gap:6px;margin-bottom:12px}.roles button{padding:11px 3px;display:block;text-align:center;font-size:14px}.roles button small{font-size:11px}.stamp{display:none}.intro h1{font-size:36px}.intro{padding:20px 0 17px}.intro p{font-size:14px}.top{gap:6px}.meta{font-size:10px}.pill{font-size:12px;padding:5px 10px}.logo svg{width:27px}.logo{gap:6px}.layout{gap:12px}.panel,.timeline{padding:17px}.panel h2{margin-top:14px}#desc{font-size:14px;margin-bottom:12px}.actions{padding-top:16px}#primary{font-size:15px}nav a:last-child{padding:6px 10px}nav{font-size:13px}.fields{gap:11px}.choice{font-size:13px}.intro h1 em{white-space:nowrap}.intro .caps{font-size:10px}}
+/* Keep selection visible when the operating system replaces the button colors. */
+@media (forced-colors: active) {
+  .roles button[aria-pressed="true"] { position: relative; }
+  .roles button[aria-pressed="true"]::before {
+    content: "";
+    position: absolute;
+    inset: auto 24% 3px;
+    border-bottom: 4px solid ButtonText;
+    pointer-events: none;
+  }
+}
 </style></head><body>
 <header><div class="row"><div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#204f3a"/><path d="M8 19L20 8L32 19V31H8Z" fill="#e2f2d9"/><path d="M15 22L19 26L26 18" fill="none" stroke="#22533f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>FixNest</div><span class="stamp">Demo</span></div><nav><a href="https://github.com/shashwatmishra18/FixNest">GitHub ↗</a><a href="https://github.com/shashwatmishra18/FixNest/issues/1">Feedback</a></nav></header>
 <main>
