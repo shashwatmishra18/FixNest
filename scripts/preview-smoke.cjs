@@ -4,6 +4,31 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright-core');
 
+async function checkRoleMarker(page) {
+    const roles = page.locator('[data-role]');
+    for (const colorScheme of ['light', 'dark']) {
+        await page.emulateMedia({ forcedColors: 'active', colorScheme });
+        for (const selected of [1, 2, 0]) {
+            await roles.nth(selected).click();
+            await page.locator('#title').click();
+            const states = await roles.evaluateAll(buttons => buttons.map(button => {
+                const marker = getComputedStyle(button, '::before');
+                return {
+                    pressed: button.getAttribute('aria-pressed') === 'true',
+                    marked: marker.content !== 'none' && marker.borderBottomStyle === 'solid' &&
+                        parseFloat(marker.borderBottomWidth) >= 3 && parseFloat(marker.width) > 0 &&
+                        marker.borderBottomColor !== getComputedStyle(button).backgroundColor,
+                    focused: button === document.activeElement,
+                };
+            }));
+            assert.deepEqual(states, [0, 1, 2].map(i => ({
+                pressed: i === selected, marked: i === selected, focused: false,
+            })), colorScheme + ' forced colors, selected role ' + selected);
+        }
+    }
+    await page.emulateMedia({ forcedColors: 'none', colorScheme: 'light' });
+}
+
 async function run() {
     const browser = await chromium.launch({ channel: 'chrome', headless: true });
     try {
@@ -20,6 +45,7 @@ async function run() {
                 assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${width}px overflow at ${status}`);
                 if (count) assert.equal(await page.locator('#history li').nth(count - 1).getAttribute('aria-current'), 'step');
             }
+            await checkRoleMarker(page);
             await verify('Draft', 0);
             await primary.press('Enter');
             await verify('Open', 1);
