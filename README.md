@@ -11,7 +11,7 @@
 | Technician | Start work and mark it complete. | In progress → Done |
 | Tenant | Switch back and check the final status. | Done |
 
-The browser walkthrough uses fictional data and resets on refresh. It runs entirely in your tab. For the full Next.js and PostgreSQL application, [try all three roles locally](#try-all-three-roles-locally). The server enforces role and property access and checks permissions before serving attachments.
+The timeline records each step with its local time. Switch roles to see who acts next. A technician sees the ticket only after assignment. The browser walkthrough uses fictional data and resets on refresh. It runs entirely in your tab. For the full Next.js and PostgreSQL application, [try all three roles locally](#try-all-three-roles-locally). The server enforces role and property access and checks permissions before serving attachments.
 
 **Primary maintainer** · [Shashwat Mishra](https://github.com/shashwatmishra18) · [Contribution guide](CONTRIBUTING.md) · [Integration checks](scripts/integration.cjs) · [Historical deployment notes](RAILWAY-VERIFICATION.md)
 
@@ -143,7 +143,8 @@ New uploads live in writable storage/uploads, persisted through the uploads volu
 - GET /api/attachments/:id: authorized ticket attachment access; private, uncached responses.
 - GET /api/users?role=TECHNICIAN: manager-only technician IDs/names for assignment.
 - GET /api/metrics: role-specific counts.
-- GET/PATCH /api/notifications: recent alerts / mark only supplied notification IDs read (`{ "ids": ["uuid"] }`, maximum ten). PATCH returns the remaining unread count.
+- `GET /api/notifications` returns the signed-in user's newest-first history. Use `page`, `pageSize` (default 10, maximum 50) and `state=all` or `state=unread`. The bell shows 10 items and the history page shows 20 per page.
+- `PATCH /api/notifications` marks up to 50 UUIDs in `ids` as read, or accepts `all: true` with `before` set to the history response's `snapshotAt`. It returns `updated` and the remaining `unreadCount`. See [Notifications and communication](#notifications-and-communication-phase-9).
 - DELETE /api/upload: tenant cleanup of owned, unlinked private uploads (`{ "imageUrls": [...] }`, maximum five). Linked attachments are retained.
 - GET/POST /api/properties, GET/PATCH /api/properties/:id: manager's own properties.
 - POST /api/properties/:id/units, PATCH /api/properties/:id/units/:unitId: create/edit owned units; no deletion.
@@ -180,11 +181,13 @@ Run focused regression coverage with `node --test scripts/security.test.cjs scri
 
 ## Application UI
 
+On a ticket, the repair timeline shows past, current and pending steps, the role responsible and the time of each recorded change. A reassignment, reopening or cancellation stays in sequence. Notes do not change the displayed milestone times. A missing historical transition time is labelled unavailable. Next steps reflect the signed-in role. The ticket reloads after a change and refreshes every 30 seconds while visible or when you return to the tab. Automatic refresh pauses during edits.
+
 The public homepage offers sign-in and tenant registration. Signed-in visitors to `/` are redirected to their role dashboard. Tenant metrics display the API's total submitted and pending counts; manager and technician dashboards retain their existing supported metrics. Dashboard requests have independent loading, retryable error, and intentional empty states.
 
 All three authorized ticket views expose notes until completion or cancellation. Assignment, status, and note controls share the existing duplicate-submission guard. Ticket detail errors distinguish missing tickets, forbidden access, expired sessions, and service/network failures; stale controls are hidden after a failed refresh. Notes clear only after a successful save.
 
-Notification dropdowns retain targeted reads and confirmed server counts, with loading, refresh/read errors, retry controls, and visible read labels. Notification records have no structured ticket ID, so items deliberately remain unlinked. Shared ticket cards, wrapping text, responsive detail columns, labelled form controls, a skip link, and native keyboard-accessible controls support desktop and mobile use.
+Notification dropdowns retain targeted reads and confirmed server counts, with loading, refresh/read errors, retry controls, and visible read labels. The bell and history link to a ticket only when the server returns `ticketHref` after checking current access. Legacy notifications without a ticket reference and updates for tickets the recipient can no longer access stay unlinked. Shared ticket cards, wrapping text, responsive detail columns, labelled form controls, a skip link, and native keyboard-accessible controls support desktop and mobile use.
 
 Run the UI regression suite with `node --test scripts/ui.test.cjs`, or run all suites with `npm test`. These lightweight tests cover request-state recovery, role redirects, dashboard states, note permissions/submission, and safe error messages without additional framework dependencies.
 

@@ -15,16 +15,18 @@ import { Label } from './ui/label';
 import { Textarea } from './ui/textarea';
 import { LoadingState, ErrorState } from './RequestState';
 import { TicketBadges } from './TicketBadges';
+import { TicketProgress } from './TicketProgress';
 import { TicketLocation } from './TicketLocation';
 
 export function TicketDetailView({ role }: { role: 'TENANT' | 'MANAGER' | 'TECHNICIAN' }) {
     const params = useParams();
-    const resource = useResource<TicketDetail>('/api/tickets/' + params.id);
     const technicians = useResource<UserSummary[]>(role === 'MANAGER' ? '/api/users?role=TECHNICIAN' : null);
     const { pending, run } = useMutation();
     const { toast } = useToast();
     const [note, setNote] = useState('');
     const [selectedTech, setSelectedTech] = useState('');
+    // Pause automatic refresh during edits so optimistic concurrency uses the version the user saw.
+    const resource = useResource<TicketDetail>('/api/tickets/' + params.id, pending || selectedTech || note ? 0 : 30000);
     const dashboard = role === 'MANAGER' ? '/manager/dashboard' : role === 'TECHNICIAN' ? '/tech/dashboard' : '/dashboard';
     const ticket = resource.data;
     async function mutate(path: string, method: string, body: object, success: string, clearNote = false) {
@@ -40,7 +42,7 @@ export function TicketDetailView({ role }: { role: 'TENANT' | 'MANAGER' | 'TECHN
         <Link href={dashboard} className="inline-flex min-h-11 items-center text-sm text-teal-800 hover:underline">← Back to dashboard</Link>
         {resource.loading ? <LoadingState label="Loading ticket details…" /> : resource.error ? <ErrorState error={resource.error} retry={resource.reload} label="Could not load ticket details" /> : ticket && <>
             <header className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><p className="eyebrow mb-0">Maintenance request</p><TicketBadges ticket={ticket} /></div><h1 className="text-2xl sm:text-3xl font-semibold break-words [overflow-wrap:anywhere]">{ticket.title}</h1><div className="surface flex flex-wrap items-start justify-between gap-4 p-4"><TicketLocation ticket={ticket} /><p className="text-xs text-slate-500">Last updated<br /><time className="mt-1 block font-medium text-slate-700" dateTime={ticket.updatedAt}>{new Date(ticket.updatedAt).toLocaleString()}</time></p></div></header>
-            {ticket.status !== 'CANCELLED' && <ol className="request-progress" aria-label="Request progress">{['OPEN', 'ASSIGNED', 'IN_PROGRESS', 'DONE'].map((step, index) => { const current = ['OPEN', 'ASSIGNED', 'IN_PROGRESS', 'DONE'].indexOf(ticket.status); return <li key={step} aria-current={index === current ? 'step' : undefined} className={'progress-step ' + (index <= current ? 'is-reached ' : '') + (index === current ? 'is-current' : '')}><span className="block mb-1 text-[10px] tracking-widest">0{index + 1}</span>{['Reported', 'Assigned', 'In progress', 'Completed'][index]}</li>; })}</ol>}
+            <TicketProgress ticket={ticket} role={role} />
             <div className="grid gap-6 lg:grid-cols-3"><div className="lg:col-span-2 min-w-0 space-y-6">
                 <Card><CardHeader><CardTitle className="text-base">Request details</CardTitle></CardHeader><CardContent className="space-y-5"><p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-7 text-slate-700">{ticket.description}</p><dl className="grid gap-4 border-t border-slate-100 pt-5 text-sm sm:grid-cols-2"><div><dt className="text-xs text-slate-500">Reported</dt><dd className="mt-1 font-medium">{new Date(ticket.createdAt).toLocaleString()}</dd></div><div><dt className="text-xs text-slate-500">Reporting tenant</dt><dd className="mt-1 font-medium">{ticket.tenant.name}{ticket.tenant.email && <span className="mt-1 block text-xs font-normal text-slate-500">{ticket.tenant.email}</span>}</dd></div><div><dt className="text-xs text-slate-500">Assigned technician</dt><dd className="mt-1 font-medium">{ticket.assignedTo?.name || 'Unassigned'}</dd></div></dl></CardContent></Card>
                 {ticket.images.length > 0 && <Card><CardHeader><CardTitle className="text-base">Attachments</CardTitle></CardHeader><CardContent><div className="grid grid-cols-2 sm:grid-cols-3 gap-3">{ticket.images.map((image, index) => <a href={image.imageUrl} key={image.id} target="_blank" rel="noopener noreferrer" className="relative aspect-square rounded-md overflow-hidden border focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700" aria-label={`Open attachment ${index + 1} in a new tab`}><Image src={image.imageUrl} alt={`Issue attachment ${index + 1}`} fill sizes="(max-width: 640px) 40vw, 192px" className="object-cover" unoptimized /></a>)}</div></CardContent></Card>}
